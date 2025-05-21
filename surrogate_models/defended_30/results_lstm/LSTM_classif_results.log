@@ -1,0 +1,53 @@
+GPU is available
+Train Data Shape: torch.Size([12170, 1200, 1])
+Val Data Shape: torch.Size([1353, 1200, 1])
+Test Data Shape: torch.Size([3381, 1200, 1])
+Unique values: tensor([0, 1])
+Counts: tensor([6977, 9927])
+*******************************
+Batch Size: 256
+Input Dim: 1
+Hidden Dim: 64
+LSTM Layers: 4
+Output Dim: 2
+Num Epochs: 1000
+Learning Rate: 0.01
+Dropout Prob: 0.0
+*******************************
+*****
+TRAINING
+*****
+Epoch:   1. Train Loss: 3.3273. Train Acc: 63.71%. Val Loss: 1.6654. Val Acc: 65.78%
+Epoch 1 best model saved with accuracy: 65.78%
+Epoch:   2. Train Loss: 2.3627. Train Acc: 66.67%. Val Loss: 4.1252. Val Acc: 69.70%
+Epoch 2 best model saved with accuracy: 69.70%
+Epoch:   5. Train Loss: 1.2472. Train Acc: 60.63%. Val Loss: 1.1225. Val Acc: 61.57%
+Epoch:  10. Train Loss: 0.6798. Train Acc: 70.03%. Val Loss: 0.6767. Val Acc: 65.48%
+Epoch:  11. Train Loss: 0.6498. Train Acc: 66.62%. Val Loss: 0.6133. Val Acc: 69.99%
+Epoch 11 best model saved with accuracy: 69.99%
+Epoch:  15. Train Loss: 0.6541. Train Acc: 63.19%. Val Loss: 0.6574. Val Acc: 63.64%
+Epoch:  20. Train Loss: 0.6302. Train Acc: 63.13%. Val Loss: 0.6296. Val Acc: 63.71%
+Epoch:  25. Train Loss: 0.6163. Train Acc: 63.53%. Val Loss: 0.6190. Val Acc: 64.01%
+Epoch:  30. Train Loss: 0.5872. Train Acc: 64.26%. Val Loss: 0.5817. Val Acc: 65.19%
+Epoch:  35. Train Loss: 0.5812. Train Acc: 63.85%. Val Loss: 0.6382. Val Acc: 58.54%
+Epoch:  40. Train Loss: 0.6748. Train Acc: 62.38%. Val Loss: 4.0105. Val Acc: 40.43%
+Epoch:  45. Train Loss: 0.5847. Train Acc: 67.73%. Val Loss: 0.6489. Val Acc: 64.38%
+Epoch:  50. Train Loss: 0.5844. Train Acc: 66.83%. Val Loss: 0.6226. Val Acc: 65.63%
+Epoch:  55. Train Loss: 0.5818. Train Acc: 66.99%. Val Loss: 0.6191. Val Acc: 66.22%
+Epoch:  60. Train Loss: 0.5803. Train Acc: 67.07%. Val Loss: 2.0268. Val Acc: 63.05%
+Early stopping on epoch 61
+Test Accuracy: 69.59%
+F1 Score: 0.69
+Confusion Matrix:
+[[1277   95]
+ [ 933 1076]]
+Classification Report:
+              precision    recall  f1-score   support
+
+           0       0.58      0.93      0.71      1372
+           1       0.92      0.54      0.68      2009
+
+    accuracy                           0.70      3381
+   macro avg       0.75      0.73      0.69      3381
+weighted avg       0.78      0.70      0.69      3381
+

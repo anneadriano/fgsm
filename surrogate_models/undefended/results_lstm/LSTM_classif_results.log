@@ -1,0 +1,78 @@
+Val Data Shape: torch.Size([1353, 1200, 1])
+Test Data Shape: torch.Size([3381, 1200, 1])
+Unique values: tensor([0, 1])
+Counts: tensor([ 6574, 10330])
+*******************************
+Batch Size: 256
+Input Dim: 1
+Hidden Dim: 64
+LSTM Layers: 4
+Output Dim: 2
+Num Epochs: 1000
+Learning Rate: 0.01
+Dropout Prob: 0.0
+*******************************
+*****
+TRAINING
+*****
+Epoch:   1. Train Loss: 3.3527. Train Acc: 62.92%. Val Loss: 2.2159. Val Acc: 65.11%
+Epoch 1 best model saved with accuracy: 65.11%
+^[[A^[[A^[[A^[[B^[[BEpoch:   3. Train Loss: 1.7843. Train Acc: 66.47%. Val Loss: 1.4182. Val Acc: 67.11%
+Epoch 3 best model saved with accuracy: 67.11%
+Epoch:   5. Train Loss: 1.1288. Train Acc: 66.38%. Val Loss: 0.8266. Val Acc: 62.82%
+Epoch:   6. Train Loss: 1.0041. Train Acc: 66.59%. Val Loss: 0.8333. Val Acc: 67.33%
+Epoch 6 best model saved with accuracy: 67.33%
+Epoch:   8. Train Loss: 0.7990. Train Acc: 66.85%. Val Loss: 0.7823. Val Acc: 67.70%
+Epoch 8 best model saved with accuracy: 67.70%
+Epoch:   9. Train Loss: 0.7481. Train Acc: 66.60%. Val Loss: 0.6945. Val Acc: 67.92%
+Epoch 9 best model saved with accuracy: 67.92%
+Epoch:  10. Train Loss: 0.7083. Train Acc: 66.68%. Val Loss: 0.6972. Val Acc: 68.44%
+Epoch:  10. Train Loss: 0.7083. Train Acc: 66.68%. Val Loss: 0.6972. Val Acc: 68.44%
+Epoch 10 best model saved with accuracy: 68.44%
+Epoch:  14. Train Loss: 0.6398. Train Acc: 66.81%. Val Loss: 0.6164. Val Acc: 68.51%
+Epoch 14 best model saved with accuracy: 68.51%
+Epoch:  15. Train Loss: 0.6314. Train Acc: 67.06%. Val Loss: 0.6224. Val Acc: 68.00%
+Epoch:  17. Train Loss: 0.6181. Train Acc: 67.03%. Val Loss: 0.6128. Val Acc: 68.59%
+Epoch 17 best model saved with accuracy: 68.59%
+Epoch:  20. Train Loss: 0.6032. Train Acc: 67.37%. Val Loss: 0.5972. Val Acc: 68.44%
+Epoch:  25. Train Loss: 0.5902. Train Acc: 67.40%. Val Loss: 0.5836. Val Acc: 67.78%
+Epoch:  27. Train Loss: 0.5881. Train Acc: 67.41%. Val Loss: 0.5722. Val Acc: 69.03%
+Epoch 27 best model saved with accuracy: 69.03%
+Epoch:  30. Train Loss: 0.5836. Train Acc: 67.64%. Val Loss: 0.5861. Val Acc: 67.85%
+Epoch:  33. Train Loss: 0.5538. Train Acc: 70.14%. Val Loss: 0.6371. Val Acc: 71.25%
+Epoch 33 best model saved with accuracy: 71.25%
+Epoch:  35. Train Loss: 0.5916. Train Acc: 66.55%. Val Loss: 0.8687. Val Acc: 61.57%
+Epoch:  40. Train Loss: 0.5536. Train Acc: 68.64%. Val Loss: 0.9864. Val Acc: 39.02%
+Epoch:  41. Train Loss: 0.5297. Train Acc: 70.82%. Val Loss: 0.5153. Val Acc: 72.14%
+Epoch 41 best model saved with accuracy: 72.14%
+Epoch:  45. Train Loss: 0.5449. Train Acc: 70.51%. Val Loss: 0.5297. Val Acc: 74.28%
+Epoch:  45. Train Loss: 0.5449. Train Acc: 70.51%. Val Loss: 0.5297. Val Acc: 74.28%
+Epoch 45 best model saved with accuracy: 74.28%
+Epoch:  46. Train Loss: 0.5018. Train Acc: 73.54%. Val Loss: 0.5002. Val Acc: 74.65%
+Epoch 46 best model saved with accuracy: 74.65%
+Epoch:  50. Train Loss: 0.5883. Train Acc: 67.10%. Val Loss: 0.6352. Val Acc: 65.41%
+Epoch:  55. Train Loss: 0.5853. Train Acc: 67.53%. Val Loss: 0.6179. Val Acc: 65.41%
+Epoch:  60. Train Loss: 0.5752. Train Acc: 67.17%. Val Loss: 0.7798. Val Acc: 62.23%
+Epoch:  65. Train Loss: 0.5710. Train Acc: 67.86%. Val Loss: 0.6701. Val Acc: 62.90%
+Epoch:  70. Train Loss: 0.5600. Train Acc: 68.57%. Val Loss: 3.6772. Val Acc: 38.95%
+Epoch:  75. Train Loss: 0.5515. Train Acc: 69.10%. Val Loss: 1.2073. Val Acc: 62.31%
+Epoch:  80. Train Loss: 0.5475. Train Acc: 69.10%. Val Loss: 3.7602. Val Acc: 61.57%
+Epoch:  85. Train Loss: 0.5488. Train Acc: 68.78%. Val Loss: 4.6000. Val Acc: 38.95%
+Epoch:  90. Train Loss: 0.5486. Train Acc: 68.63%. Val Loss: 9.3172. Val Acc: 38.95%
+Reducing learning rate from 0.010000 to 0.007937
+Epoch:  95. Train Loss: 0.5456. Train Acc: 68.68%. Val Loss: 3.0547. Val Acc: 38.95%
+Early stopping on epoch 96
+Test Accuracy: 74.42%
+F1 Score: 0.74
+Confusion Matrix:
+[[ 723  582]
+ [ 283 1793]]
+Classification Report:
+              precision    recall  f1-score   support
+
+           0       0.72      0.55      0.63      1305
+           1       0.75      0.86      0.81      2076
+
+    accuracy                           0.74      3381
+   macro avg       0.74      0.71      0.72      3381
+weighted avg       0.74      0.74      0.74      3381

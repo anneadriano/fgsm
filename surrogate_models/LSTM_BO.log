@@ -1,0 +1,45 @@
+GPU is available
+|   iter    |  target   | batch_... | dropou... | hidden... | layer_dim | learni... |
+-------------------------------------------------------------------------------------
+| [39m1        [39m | [39m0.5753   [39m | [39m1.869    [39m | [39m0.4803   [39m | [39m5.117    [39m | [39m4.395    [39m | [39m0.01569  [39m |
+| [39m2        [39m | [39m0.4247   [39m | [39m0.7784   [39m | [39m0.1232   [39m | [39m6.055    [39m | [39m4.404    [39m | [39m0.07084  [39m |
+| [39m3        [39m | [39m0.4247   [39m | [39m0.1027   [39m | [39m0.488    [39m | [39m5.819    [39m | [39m2.849    [39m | [39m0.01826  [39m |
+| [39m4        [39m | [39m0.5753   [39m | [39m0.9152   [39m | [39m0.2217   [39m | [39m3.668    [39m | [39m3.728    [39m | [39m0.02919  [39m |
+| [35m5        [39m | [35m0.7356   [39m | [35m3.053    [39m | [35m0.1558   [39m | [35m2.042    [39m | [35m3.465    [39m | [35m0.04566  [39m |
+| [35m6        [39m | [35m0.743    [39m | [35m3.918    [39m | [35m0.1799   [39m | [35m3.594    [39m | [35m4.37     [39m | [35m0.00474  [39m |
+| [39m7        [39m | [39m0.5753   [39m | [39m3.032    [39m | [39m0.1682   [39m | [39m0.4547   [39m | [39m5.796    [39m | [39m0.09657  [39m |
+| [39m8        [39m | [39m0.6702   [39m | [39m4.034    [39m | [39m0.2218   [39m | [39m0.6827   [39m | [39m4.737    [39m | [39m0.04407  [39m |
+| [39m9        [39m | [39m0.6741   [39m | [39m0.609    [39m | [39m0.2981   [39m | [39m0.2404   [39m | [39m5.637    [39m | [39m0.02595  [39m |
+| [39m10       [39m | [39m0.5753   [39m | [39m3.306    [39m | [39m0.2247   [39m | [39m3.635    [39m | [39m4.187    [39m | [39m0.01857  [39m |
+Traceback (most recent call last):
+  File "/home/anne/scripts/depAI_proj/surrogate_models/LSTM_bayesOpt.py", line 296, in <module>
+    optimizer.maximize(init_points=100, n_iter=200)
+  File "/home/anne/proj_env/lib/python3.12/site-packages/bayes_opt/bayesian_optimization.py", line 374, in maximize
+    self.probe(x_probe, lazy=False)
+  File "/home/anne/proj_env/lib/python3.12/site-packages/bayes_opt/bayesian_optimization.py", line 245, in probe
+    self._space.probe(params)
+  File "/home/anne/proj_env/lib/python3.12/site-packages/bayes_opt/target_space.py", line 373, in probe
+    target = self.target_func(**params)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/anne/scripts/depAI_proj/surrogate_models/LSTM_bayesOpt.py", line 198, in objective
+    outputs = model(x_batch)
+              ^^^^^^^^^^^^^^
+  File "/home/anne/proj_env/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1532, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/anne/proj_env/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1541, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/anne/scripts/depAI_proj/surrogate_models/LSTM_bayesOpt.py", line 36, in forward
+    out, (hn, cn) = self.rnn(x, (h0, c0))
+                    ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/anne/proj_env/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1532, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/anne/proj_env/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1541, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/anne/proj_env/lib/python3.12/site-packages/torch/nn/modules/rnn.py", line 911, in forward
+    result = _VF.lstm(input, hx, self._flat_weights, self.bias, self.num_layers,
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+torch.cuda.OutOfMemoryError: CUDA out of memory. Tried to allocate 17.07 GiB. GPU 
