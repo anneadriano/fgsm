@@ -5,7 +5,6 @@ Labels of test set are the predictions from the target model assumed to be 'grou
 Generates adversarial samples using FGSM attack
 Saves adversarial samples for evaluation on the LSTM-FCN model
 Runs the FCN surrogate model on the adversarial samples
-epsilons tested: [0.0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3]
 python adv_sample_gen/FGSM_FCN.py 2>&1 | tee adv_sample_gen/model_type/FGSM_FCN.log
 '''
 from torch.utils.data import DataLoader, Dataset
@@ -50,31 +49,34 @@ class FCNClassifier(nn.Module):
 
         return x
 
-def fgsm_attack_fcn(surrogate_model, x_batch, y_batch, epsilon):
-    x_batch.requires_grad = True
-    outputs = surrogate_model(x_batch)
-    loss = criterion(outputs, y_batch)
+def fgsm_attack_fcn(surrogate_model, x_batch, y_batch, epsilon_pct):
+    x_orig = x_batch.clone().detach().requires_grad_(True)  # [B, T, 1] or [B, T]
 
+    # Compute per-sample min, max, and range
+    min_vals = x_orig.amin(dim=1, keepdim=True)  # [B, 1, 1]
+    max_vals = x_orig.amax(dim=1, keepdim=True)  # [B, 1, 1]
+    ranges = max_vals - min_vals
+
+    epsilon = epsilon_pct * ranges  # [B, 1, 1]
+
+    # Forward and backward pass
+    outputs = surrogate_model(x_orig)
+    loss = criterion(outputs, y_batch)
     surrogate_model.zero_grad()
     loss.backward()
 
-    if x_batch.grad is None:
-        raise RuntimeError("Gradients were not computed. Make sure x_batch requires grad and model is in train mode.")
+    if x_orig.grad is None:
+        raise RuntimeError("Gradients were not computed. Make sure x_orig requires grad and model is in eval mode.")
 
+    with torch.no_grad():
+        grad_sign = x_orig.grad.sign()
+        perturbation = epsilon * grad_sign
+        x_adv = x_orig + perturbation
 
-    perturbation = epsilon * x_batch.grad.sign()
-    x_adv = x_batch + perturbation
-    # x_batch = x_batch.cpu().detach().numpy()
+        # Clamp to original min-max range of each sample
+        x_adv = torch.clamp(x_adv, min=min_vals, max=max_vals)
 
-    # print(x_batch.shape)
-    # print(perturbation[1].shape)
-    # print('original value: ',x_batch[0])
-    # print('perturbation: ', perturbation[0])
-    # print('adversarial value: ', x_adv[0])
-    # x_adv = torch.clamp(x_adv, -8.016317, 3.0004325)  # Valid range taken from normalized min and max calculated in collect_lcs.log
-    # print('value after clamp: ', x_adv[0])
-    # sys.exit()
-    return x_adv
+    return x_adv.detach()
     
 class CustomDataset(Dataset):
     def __init__(self, X, y):
@@ -133,18 +135,18 @@ def save_confMatrix(matrix, plot_location, epsilon):
 device = set_device()
 
 model_type = 'defended'
-window_size = 60
+window_size = 'haar'
 
 if model_type == 'undefended':
-    fcn_model_path = f'/home/anne/scripts/depAI_proj/surrogate_models/{model_type}/results_fcn/fcn.pth' 
-    Xtest_path = f'/home/anne/scripts/depAI_proj/surrogate_models/{model_type}/results_fcn/X_test_fcn.pt' # this is the data that we are perturbing
-    ytest_path = f'/home/anne/scripts/depAI_proj/surrogate_models/{model_type}/results_fcn/y_test_fcn.pt'
-    results_location= f'/home/anne/scripts/depAI_proj/adv_sample_gen/{model_type}/results_fcn/'
+    fcn_model_path = f'/home/anne/scripts/fgsm/surrogate_models/{model_type}/results_fcn/fcn.pth' 
+    Xtest_path = f'/home/anne/scripts/fgsm/surrogate_models/{model_type}/results_fcn/X_test_fcn.pt' # this is the data that we are perturbing
+    ytest_path = f'/home/anne/scripts/fgsm/surrogate_models/{model_type}/results_fcn/y_test_fcn.pt'
+    results_location= f'/home/anne/scripts/fgsm/adv_sample_gen/{model_type}/results_fcn/'
 else:
-    fcn_model_path = f'/home/anne/scripts/depAI_proj/surrogate_models/{model_type}_{window_size}/results_fcn/fcn.pth' 
-    Xtest_path = f'/home/anne/scripts/depAI_proj/surrogate_models/{model_type}_{window_size}/results_fcn/X_test_fcn.pt' # this is the data that we are perturbing
-    ytest_path = f'/home/anne/scripts/depAI_proj/surrogate_models/{model_type}_{window_size}/results_fcn/y_test_fcn.pt'
-    results_location= f'/home/anne/scripts/depAI_proj/adv_sample_gen/{model_type}_{window_size}/results_fcn/'
+    fcn_model_path = f'/home/anne/scripts/fgsm/surrogate_models/{model_type}_{window_size}/results_fcn/fcn.pth' 
+    Xtest_path = f'/home/anne/scripts/fgsm/surrogate_models/{model_type}_{window_size}/results_fcn/X_test_fcn.pt' # this is the data that we are perturbing
+    ytest_path = f'/home/anne/scripts/fgsm/surrogate_models/{model_type}_{window_size}/results_fcn/y_test_fcn.pt'
+    results_location= f'/home/anne/scripts/fgsm/adv_sample_gen/{model_type}_{window_size}/results_fcn/'
 
 # --------------------------------------------
 batch_size = 256
@@ -180,60 +182,71 @@ test_set = CustomDataset(X_test, y_test)
 test_loader = DataLoader(test_set, batch_size=batch_size, shuffle=False)
 
 # Get og predictions
-predictions = []
-with torch.no_grad():
-    for x, _ in test_loader:
-        out = fcn_model(x.to(device))
-        y_hat = torch.argmax(out, dim=1)
-        predictions += y_hat.tolist()
+# predictions = []
+# with torch.no_grad():
+#     for x, _ in test_loader:
+#         out = fcn_model(x.to(device))
+#         y_hat = torch.argmax(out, dim=1)
+#         predictions += y_hat.tolist()
 
 correct_to_misclass = []
 misclass_to_correct = []
 same = []
 adv_accuracies = []
 
-epsilons = [0.0, 0.001, 0.01, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.6, 0.7, 0.8, 0.9]
+epsilons = [0.0, 0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08, 0.09, 0.1]
 
 # Generate adversarial samples
 for i, epsilon in enumerate(epsilons):
 
     print('\n-----------------------------------------------------------------------\n')
     print(f'Epsilon: {epsilon}')
-    adversarial_samples = []
 
-    if i != 0:
+    if epsilon == 0.0:
+        adversarial_samples = X_test.clone()
+        
+        predictions = []
+        with torch.no_grad():
+            for x, _ in test_loader:
+                out = fcn_model(x.to(device))
+                y_hat = torch.argmax(out, dim=1)
+                predictions += y_hat.tolist()
+        
+        adv_predictions = predictions
+
+    else:
         y_test = torch.from_numpy(y_test)
+        adversarial_samples = []
+        # with torch.no_grad():
+        for x_batch, y_batch in test_loader:
+            x_batch, y_batch = x_batch.to(device), y_batch.to(device)
 
-    # with torch.no_grad():
-    for x_batch, y_batch in test_loader:
-        x_batch, y_batch = x_batch.to(device), y_batch.to(device)
+            # Generate FGSM-optimized adversarial examples
+            x_adv = fgsm_attack_fcn(fcn_model, x_batch, y_batch, epsilon)
 
-        # Generate FGSM-optimized adversarial examples
-        x_adv = fgsm_attack_fcn(fcn_model, x_batch, y_batch, epsilon)
+            # Store adversarial samples
+            adversarial_samples.append(x_adv.cpu())
 
-        # Store adversarial samples
-        adversarial_samples.append(x_adv.cpu())
+        # Save adversarial samples for evaluation on LSTM-FCN
+        adversarial_samples = torch.cat(adversarial_samples, dim=0)
+        torch.save(adversarial_samples, results_location + f'adv_samples{i}_fcn.pt')
 
-    # Save adversarial samples for evaluation on LSTM-FCN
-    adversarial_samples = torch.cat(adversarial_samples, dim=0)
-    torch.save(adversarial_samples, results_location + f'adv_samples{i}_fcn.pt')
+        print(f"Saved adversarial samples for epsilon = {epsilon}.")
 
-    print(f"Saved adversarial samples for epsilon = {epsilon}.")
+        """
+        Running model on adversarial samples
+        """
 
-    """
-    Running model on adversarial samples
-    """
+        adv_set = CustomDataset(adversarial_samples, y_test)
+        adv_loader = DataLoader(adv_set, batch_size=batch_size, shuffle=False)
 
-    adv_set = CustomDataset(adversarial_samples, y_test)
-    adv_loader = DataLoader(adv_set, batch_size=batch_size, shuffle=False)
-
-    adv_predictions = []
-    with torch.no_grad():
-        for x_adv, _ in adv_loader:
-            # batch = batch.permute(0, 2, 1)
-            out = fcn_model(x_adv.to(device))
-            y_hat = torch.argmax(out, dim=1)
-            adv_predictions += y_hat.tolist()
+        adv_predictions = []
+        with torch.no_grad():
+            for x_adv, _ in adv_loader:
+                # batch = batch.permute(0, 2, 1)
+                out = fcn_model(x_adv.to(device))
+                y_hat = torch.argmax(out, dim=1)
+                adv_predictions += y_hat.tolist()
 
     # Save FCN predictions on adversarial samples
     adv_predictions_tensor = torch.tensor(adv_predictions, dtype=torch.int64) 
@@ -259,8 +272,6 @@ for i, epsilon in enumerate(epsilons):
 
     # Get a classification report
     class_report = classification_report(y_test, adv_predictions)
-    # print("Classification Report:")
-    # print(class_report)
 
     '''
     Analysis
@@ -277,6 +288,11 @@ for i, epsilon in enumerate(epsilons):
     adv_correct = np.array((y_test == adv_predictions)).astype(int)
     adv_misclass_cnt = np.array((y_test != adv_predictions)).sum()
 
+    # print('og_correct:', og_correct.shape)
+    # print('adv_correct:', adv_correct.shape)
+    # print('y_test:', y_test.shape)
+    # print(type(y_test), type(predictions), type(adv_predictions))
+
     count_correct_to_misclass = 0 # Correctly classified by FCN but misclassified after FGSM
     count_misclass_to_correct = 0 # Misclassified by FCN but correctly classified after FGSM
     count_same = 0 # No change in classification
@@ -290,7 +306,7 @@ for i, epsilon in enumerate(epsilons):
         if og_correct[j] == 1 and adv_correct[j] == 0:
             # Sample {i} was correctly classified by the FCN model but was misclassified after the FGSM attack
             count_correct_to_misclass += 1
-            idx_correct_to_misclass.append
+            idx_correct_to_misclass.append(j)
         elif og_correct[j] == 0 and adv_correct[j] == 1:
             # Sample {i} was misclassified by the FCN model but was correctly classified after the FGSM attack
             count_misclass_to_correct += 1
@@ -319,10 +335,6 @@ for i, epsilon in enumerate(epsilons):
     torch.save(idx_misclass_to_correct, results_location + f'idx_misclass_to_correct{i}.pt')
     torch.save(idx_same, results_location + f'idx_same{i}.pt')
 
-
-# print('Right to wrong: ', [round(i/total_samples,2) for i in correct_to_misclass])
-# print('Wrong to right: ', [round(i/total_samples,2) for i in misclass_to_correct])
-# print('Same: ', [round(i/total_samples,2) for i in same])
 
 print(f"\nTotal samples: {total_samples}")
 print('Epsilons: ', epsilons)

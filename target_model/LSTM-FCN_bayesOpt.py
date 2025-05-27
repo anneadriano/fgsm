@@ -151,12 +151,12 @@ class CustomReduceLROnPlateau:
 np.random.seed(42)
 device = set_device()
 
-X_test_path = '/home/anne/scripts/depAI_proj/data/X_test.pt'
-y_test_path = '/home/anne/scripts/depAI_proj/data/y_test_og.pt'
-X_train_path = '/home/anne/scripts/depAI_proj/data/X_train.pt'
-y_train_path = '/home/anne/scripts/depAI_proj/data/y_train.pt'
-results_path = '/home/anne/scripts/depAI_proj/target_model/results/'
-best_path = '/home/anne/scripts/depAI_proj/target_model/lstmfcn_bo.pth'
+X_test_path = '/home/anne/scripts/fgsm/data/X_test.pt'
+y_test_path = '/home/anne/scripts/fgsm/data/y_test_og.pt'
+X_train_path = '/home/anne/scripts/fgsm/data/X_train.pt'
+y_train_path = '/home/anne/scripts/fgsm/data/y_train.pt'
+results_path = '/home/anne/scripts/fgsm/target_model/results/'
+best_path = '/home/anne/scripts/fgsm/target_model/lstmfcn_bo.pth'
 
 device = set_device()
 
@@ -178,8 +178,7 @@ train_set = CustomDataset(X_train, y_train)
 val_set = CustomDataset(X_val, y_val)
 test_set = CustomDataset(X_test, y_test)
 
-def objective(batch_size,
-              learning_rate,
+def objective(learning_rate,
               hidden_dim,
               layer_dim,
               dropout_prob,
@@ -193,10 +192,10 @@ def objective(batch_size,
 
         # Read mappings
         hidden_mapping = {0: 8, 1: 16, 2: 32, 3: 64, 4: 128, 5: 256, 6: 512}
-        batch_mapping = {0: 16, 1: 32, 2: 64, 3: 128, 4: 256}
+        # batch_mapping = {0: 16, 1: 32, 2: 64, 3: 128, 4: 256}
 
         # --------------------------------------------
-        batch_size = batch_mapping[int(batch_size)]
+        batch_size = 64
         input_dim = 1  
         hidden_dim = hidden_mapping[int(hidden_dim)]   
         lstm_layers = int(layer_dim)  
@@ -317,7 +316,6 @@ def objective(batch_size,
 
 
 pbounds = {
-    'batch_size': (0, 4.99),
     'learning_rate': (0.0001, 0.1),
     'hidden_dim': (0, 6.99),
     'layer_dim': (2, 6),
@@ -334,7 +332,7 @@ optimizer = BayesianOptimization(
 )
 
 start = time.time()
-optimizer.maximize(init_points=50, n_iter=100)
+optimizer.maximize(init_points=10, n_iter=20)
 end = time.time()
 print('Bayes optimization takes {:.2f} seconds to tune'.format(end - start))
 print(optimizer.max)

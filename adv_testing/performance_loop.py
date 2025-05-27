@@ -215,39 +215,33 @@ learning_rate = 0.01 #was 0.006
 lstm_dropout = 0.8 #was 0.8 
 # --------------------------------------------
 
-epsilons = [0.0, 0.001, 0.01, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.6, 0.7, 0.8, 0.9]
+epsilons = [0.0, 0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08, 0.09, 0.1]
 
 device = set_device()
 surrogate = 'lstm'
 model = 'LSTM'
 model_type = 'defended'
-window_size = 'db2'
+window_size = 'haar'
 
-ground_truth_labels = '/home/anne/scripts/depAI_proj/surrogate_models/y_test_true.pt'
+ground_truth_labels = '/home/anne/scripts/fgsm/surrogate_models/y_test_true.pt'
 
 if model_type == 'undefended':
-    lstmfcn_model_path = f'/home/anne/scripts/depAI_proj/target_model/results/lstmfcn.pth' 
-    Xtest_path = f'/home/anne/scripts/depAI_proj/surrogate_models/{model_type}/results_{surrogate}/X_test_{surrogate}.pt'
-    confMatrix_location= f'/home/anne/scripts/depAI_proj/adv_testing/{model}/'
-    X_test = torch.load(Xtest_path).float()
+    lstmfcn_model_path = f'/home/anne/scripts/fgsm/target_model/results/lstmfcn.pth' 
+    Xtest_path = f'/home/anne/scripts/fgsm/surrogate_models/{model_type}/results_{surrogate}/X_test_{surrogate}.pt'
+    confMatrix_location= f'/home/anne/scripts/fgsm/adv_testing/{model}/{model_type}/'
 
 else:
-    lstmfcn_model_path = f'/home/anne/scripts/depAI_proj/defense_methods/results_{window_size}/lstmfcn_maf.pth' 
-    Xtest_path = f'/home/anne/scripts/depAI_proj/surrogate_models/{model_type}_{window_size}/results_{surrogate}/X_test_{surrogate}.pt'
-    confMatrix_location= f'/home/anne/scripts/depAI_proj/adv_testing/{model}/defended_{window_size}/'
-    
-    X_test = torch.load(Xtest_path).float()
+    Xtest_path = f'/home/anne/scripts/fgsm/surrogate_models/{model_type}_{window_size}/results_{surrogate}/X_test_{surrogate}.pt'
+    confMatrix_location= f'/home/anne/scripts/fgsm/adv_testing/{model}/defended_{window_size}/'
 
     if window_size != 'db2' and window_size != 'haar':
         X_test = moving_average_filter(X_test, window_size) # Apply moving average filtering to the test data
+        lstmfcn_model_path = f'/home/anne/scripts/fgsm/defense_methods/results_{window_size}/lstmfcn_maf.pth'
     else:
         X_test = apply_wavelet_filtering(X_test, wavelet=window_size) # Apply wavelet filtering to the test data
+        lstmfcn_model_path = f'/home/anne/scripts/fgsm/defense_methods/results_{window_size}/lstmfcn_wf.pth'
 
-lstmfcn_model_path = '/home/anne/scripts/depAI_proj/target_model/results/lstmfcn.pth' 
-Xtest_path = f'/home/anne/scripts/depAI_proj/surrogate_models/undefended/results_{surrogate}/X_test_{surrogate}.pt'
-ground_truth_labels = '/home/anne/scripts/depAI_proj/surrogate_models/y_test_true.pt'
-confMatrix_location= f'/home/anne/scripts/depAI_proj/adv_testing/{model}/'
-
+X_test = torch.load(Xtest_path).float()
 y_test = torch.load(ground_truth_labels).long()
 
 test_set = CustomDataset(X_test, y_test)
@@ -302,10 +296,10 @@ accs = []
 for eps_index, eps in enumerate(epsilons):
 
     if model_type == 'undefended':
-        Xtest_adv_path = f'/home/anne/scripts/depAI_proj/adv_sample_gen/{model_type}/results_{surrogate}/adv_samples{eps_index}_{surrogate}.pt' # this is the data that we are perturbing
+        Xtest_adv_path = f'/home/anne/scripts/fgsm/adv_sample_gen/{model_type}/results_{surrogate}/adv_samples{eps_index}_{surrogate}.pt' # this is the data that we are perturbing
         X_test_adv = torch.load(Xtest_adv_path).float()
     else:
-        Xtest_adv_path = f'/home/anne/scripts/depAI_proj/adv_sample_gen/{model_type}_{window_size}/results_{surrogate}/adv_samples{eps_index}_{surrogate}.pt' # this is the data that we are perturbing
+        Xtest_adv_path = f'/home/anne/scripts/fgsm/adv_sample_gen/{model_type}_{window_size}/results_{surrogate}/adv_samples{eps_index}_{surrogate}.pt' # this is the data that we are perturbing
         X_test_adv = torch.load(Xtest_adv_path).float()
         if window_size != 'db2' and window_size != 'haar':
             X_test = moving_average_filter(X_test_adv, window_size) # Apply moving average filtering to the test data
@@ -326,7 +320,7 @@ for eps_index, eps in enumerate(epsilons):
             predictions_adv += y_hat.tolist()
 
     # Calculate accuracy
-    print(f'\nRESULTS ON PERTURBED DATA AND GROUND TRUTH LABELS (eps={eps})')
+    print(f'\nRESULTS ON PERTURBED DATA AND GROUND TRUTH LABELS (eps_pct={eps})')
     adv_test_acc = accuracy_score(y_test, predictions_adv)
     print(f"Test Accuracy: {adv_test_acc * 100:.2f}%")
 
@@ -350,13 +344,13 @@ for eps_index, eps in enumerate(epsilons):
     if adv_test_acc < lowest_acc:
         lowest_acc = adv_test_acc
         best_eps = eps
-        title = f'LSTM-FCN Confusion Matrix on Perturbed data (eps={eps})'
+        title = f'LSTM-FCN Confusion Matrix on Perturbed data (eps_pct={eps})'
         save_confMatrix(conf_matrix, confMatrix_location + 'LSTMFCN_confMatrix_advData.png', title) #saves confusion matrix
 
 
 accs = [round(acc * 100,2) for acc in accs]
 
 print(f'LSTM-FCN {model_type} accuracy: {test_acc * 100:.2f}%')
-print(f'Best epsilon: {best_eps} with {model_type} LSTM-FCN accuracy: {lowest_acc * 100:.2f}%')
+print(f'Best epsilon range percentage: {best_eps} with {model_type} LSTM-FCN accuracy: {lowest_acc * 100:.2f}%')
 print(f'Accuracies for all epsilons: {accs}')
 

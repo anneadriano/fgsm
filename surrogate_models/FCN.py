@@ -226,7 +226,7 @@ num_epochs =  1000
 
 # --------------------------------------------
 batch_size = 256
-learning_rate = 0.01
+learning_rate = 0.008
 input_dim = 1
 bn_momentum = 0.625
 num_epochs =  1000

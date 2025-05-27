@@ -17,6 +17,8 @@ from torch.nn import functional as F
 from torch.utils.data import DataLoader, Dataset
 from sklearn.metrics import accuracy_score, f1_score, confusion_matrix, classification_report
 
+torch.cuda.empty_cache()
+torch.cuda.ipc_collect()
 
 np.random.seed(42)
 torch.manual_seed(42)
@@ -108,15 +110,15 @@ class CustomReduceLROnPlateau:
 np.random.seed(42)
 device = set_device()
 
-X_path = '/home/anne/scripts/depAI_proj/data/X_test.pt'
-y_path = '/home/anne/scripts/depAI_proj/target_model/results/y_test_pred.pt'
-# save_Xtest_path = '/home/anne/scripts/depAI_proj/surrogate_models/results_lstm/X_test_lstm.pt'
-# save_ytest_path = '/home/anne/scripts/depAI_proj/surrogate_models/results_lstm/y_test_lstm.pt'
+X_path = '/home/anne/scripts/fgsm/data/X_test.pt'
+y_path = '/home/anne/scripts/fgsm/target_model/results/y_test_pred.pt'
+# save_Xtest_path = '/home/anne/scripts/fgsm/surrogate_models/results_lstm/X_test_lstm.pt'
+# save_ytest_path = '/home/anne/scripts/fgsm/surrogate_models/results_lstm/y_test_lstm.pt'
 
-results_path = '/home/anne/scripts/depAI_proj/surrogate_models/results_lsm/'
-best_path = '/home/anne/scripts/depAI_proj/surrogate_models/lstm_bo_best.pth'
-# plot_location= '/home/anne/scripts/depAI_proj/surrogate_models/results_lstm/'
-# new_labels_path = '/home/anne/scripts/depAI_proj/surrogate_models/results_lstm/lstm_predictions.pt'
+results_path = '/home/anne/scripts/fgsm/surrogate_models/results_lsm/'
+best_path = '/home/anne/scripts/fgsm/surrogate_models/lstm_bo_best.pth'
+# plot_location= '/home/anne/scripts/fgsm/surrogate_models/results_lstm/'
+# new_labels_path = '/home/anne/scripts/fgsm/surrogate_models/results_lstm/lstm_predictions.pt'
 
 #load data
 X = torch.load(X_path).float()
@@ -136,8 +138,7 @@ val_set = CustomDataset(X_val, y_val)
 test_set = CustomDataset(X_test, y_test)
 
 
-def objective(batch_size,
-              learning_rate,
+def objective(learning_rate,
               hidden_dim,
               layer_dim,
               dropout_prob,
@@ -146,138 +147,132 @@ def objective(batch_size,
               train_set=train_set,
               val_set=val_set):
 
-    try:
+    # Read mappings
+    hidden_mapping = {0: 8, 1: 16, 2: 32, 3: 64, 4: 128, 5: 256, 6: 512}
+    batch_mapping = {0: 16, 1: 32, 2: 64, 3: 128, 4: 256}
 
-        # Read mappings
-        hidden_mapping = {0: 8, 1: 16, 2: 32, 3: 64, 4: 128, 5: 256, 6: 512}
-        batch_mapping = {0: 16, 1: 32, 2: 64, 3: 128, 4: 256}
+    # --------------------------------------------
+    batch_size = 64
+    input_dim = 1  
+    hidden_dim = hidden_mapping[int(hidden_dim)]   
+    lstm_layers = int(layer_dim)  
+    output_dim = 2   
+    num_epochs =  1000
+    learning_rate = learning_rate 
+    dropout_prob = dropout_prob
+    # --------------------------------------------
 
-        # --------------------------------------------
-        batch_size = batch_mapping[int(batch_size)]
-        input_dim = 1  
-        hidden_dim = hidden_mapping[int(hidden_dim)]   
-        lstm_layers = int(layer_dim)  
-        output_dim = 2   
-        num_epochs =  1000
-        learning_rate = learning_rate 
-        dropout_prob = dropout_prob
-        # --------------------------------------------
-
-        # Create DataLoaders
-        train_loader = DataLoader(train_set, batch_size=batch_size, shuffle=True)
-        val_loader = DataLoader(val_set, batch_size=batch_size, shuffle=False)
-        test_loader = DataLoader(test_set, batch_size=batch_size, shuffle=False)
+    # Create DataLoaders
+    train_loader = DataLoader(train_set, batch_size=batch_size, shuffle=True)
+    val_loader = DataLoader(val_set, batch_size=batch_size, shuffle=False)
+    test_loader = DataLoader(test_set, batch_size=batch_size, shuffle=False)
 
 
 
-        # Set up Model
-        patience, trials = 50, 0
-        best_acc = 0
-        model = LSTMClassifier(input_dim, 
-                                hidden_dim,
-                                lstm_layers, 
-                                output_dim, 
-                                dropout_prob).to(device)
+    # Set up Model
+    patience, trials = 50, 0
+    best_acc = 0
+    model = LSTMClassifier(input_dim, 
+                            hidden_dim,
+                            lstm_layers, 
+                            output_dim, 
+                            dropout_prob).to(device)
 
-        criterion = nn.CrossEntropyLoss()
-        optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate)
-        scheduler = CustomReduceLROnPlateau(optimizer, factor=1/(2)**(1/3), patience=45, min_lr=1e-4, verbose=True)
+    criterion = nn.CrossEntropyLoss()
+    optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate)
+    scheduler = CustomReduceLROnPlateau(optimizer, factor=1/(2)**(1/3), patience=45, min_lr=1e-4, verbose=True)
 
-        ## Run Model
-        train_losses = []
-        val_losses = []
-        for epoch in range(1, num_epochs+1):
-            model.train()
-            running_loss = 0.0
-            correct_train, total_train = 0, 0
-            for i, (x_batch, y_batch) in enumerate(train_loader):
-                batch = y_batch.size(0)
-                x_batch = x_batch.to(device)
-                y_batch = y_batch.to(device)
-                optimizer.zero_grad()
-                outputs = model(x_batch)
-                loss = criterion(outputs, y_batch)
-                loss.backward()
-                optimizer.step()
+    ## Run Model
+    train_losses = []
+    val_losses = []
+    for epoch in range(1, num_epochs+1):
+        model.train()
+        running_loss = 0.0
+        correct_train, total_train = 0, 0
+        for i, (x_batch, y_batch) in enumerate(train_loader):
+            batch = y_batch.size(0)
+            x_batch = x_batch.to(device)
+            y_batch = y_batch.to(device)
+            optimizer.zero_grad()
+            outputs = model(x_batch)
+            loss = criterion(outputs, y_batch)
+            loss.backward()
+            optimizer.step()
 
-                running_loss += loss.item() * x_batch.size(0)
-                # print(loss.item())
+            running_loss += loss.item() * x_batch.size(0)
+            # print(loss.item())
 
-                # Calculate training accuracy
-                preds_train = torch.argmax(outputs, dim=1)
-                total_train += batch
-                correct_train += (preds_train == y_batch).sum().item()
-            
-            average_train_loss = running_loss / total_train
-            train_acc = correct_train / total_train  # Calculate training accuracy
+            # Calculate training accuracy
+            preds_train = torch.argmax(outputs, dim=1)
+            total_train += batch
+            correct_train += (preds_train == y_batch).sum().item()
+        
+        average_train_loss = running_loss / total_train
+        train_acc = correct_train / total_train  # Calculate training accuracy
 
-            model.eval()
-            correct, total = 0, 0
-            running_val_loss = 0.0
-
-            with torch.no_grad():
-                for x_val, y_val in val_loader:
-                    batch = y_val.size(0)
-                    x_val, y_val = [t.to(device) for t in (x_val, y_val)]
-                    out = model(x_val)
-                    val_loss = criterion(out, y_val)
-
-                    running_val_loss += val_loss.item() * y_val.size(0)  # Multiply by batch size
-                    # print(val_loss.item())
-                    preds = torch.argmax(out, dim=1)
-                    correct += (preds == y_val).sum().item()
-
-                    total += batch
-            average_val_loss = running_val_loss / total
-            val_acc = correct / total
-
-            scheduler.step(average_val_loss)
-            train_losses.append(average_train_loss)
-            val_losses.append(average_val_loss)
-            # if epoch % 5 == 0:
-                # print(f'Epoch: {epoch:3d}. Train Loss: {average_train_loss:.4f}. Train Acc: {train_acc:2.2%}. Val Loss: {average_val_loss:.4f}. Val Acc: {val_acc:2.2%}')
-
-            if val_acc > best_acc:
-                trials = 0
-                best_acc = val_acc
-                best_acc_train = train_acc
-                torch.save(model.state_dict(), best_path)
-                # print(f'Epoch: {epoch:3d}. Train Loss: {average_train_loss:.4f}. Train Acc: {train_acc:2.2%}. Val Loss: {average_val_loss:.4f}. Val Acc: {val_acc:2.2%}')
-                # print(f'Epoch {epoch} best model saved with accuracy: {best_acc:2.2%}')
-            else:
-                trials += 1
-                if trials >= patience:
-                    # print(f'Early stopping on epoch {epoch}')
-                    break
-            
-
-        model.load_state_dict(torch.load(best_path))
         model.eval()
+        correct, total = 0, 0
+        running_val_loss = 0.0
 
-        # Run model on test data
-        predictions = []
         with torch.no_grad():
-            for x_test, _ in test_loader:
-                # batch = batch.permute(0, 2, 1)
-                out = model(x_test.to(device))
-                y_hat = torch.argmax(out, dim=1)
-                predictions += y_hat.tolist()
+            for x_val, y_val in val_loader:
+                batch = y_val.size(0)
+                x_val, y_val = [t.to(device) for t in (x_val, y_val)]
+                out = model(x_val)
+                val_loss = criterion(out, y_val)
 
-        # Calculate accuracy
-        test_acc = accuracy_score(y_test, predictions)
+                running_val_loss += val_loss.item() * y_val.size(0)  # Multiply by batch size
+                # print(val_loss.item())
+                preds = torch.argmax(out, dim=1)
+                correct += (preds == y_val).sum().item()
 
-        return test_acc
+                total += batch
+        average_val_loss = running_val_loss / total
+        val_acc = correct / total
+
+        scheduler.step(average_val_loss)
+        train_losses.append(average_train_loss)
+        val_losses.append(average_val_loss)
+        # if epoch % 5 == 0:
+            # print(f'Epoch: {epoch:3d}. Train Loss: {average_train_loss:.4f}. Train Acc: {train_acc:2.2%}. Val Loss: {average_val_loss:.4f}. Val Acc: {val_acc:2.2%}')
+
+        if val_acc > best_acc:
+            trials = 0
+            best_acc = val_acc
+            best_acc_train = train_acc
+            torch.save(model.state_dict(), best_path)
+            # print(f'Epoch: {epoch:3d}. Train Loss: {average_train_loss:.4f}. Train Acc: {train_acc:2.2%}. Val Loss: {average_val_loss:.4f}. Val Acc: {val_acc:2.2%}')
+            # print(f'Epoch {epoch} best model saved with accuracy: {best_acc:2.2%}')
+        else:
+            trials += 1
+            if trials >= patience:
+                # print(f'Early stopping on epoch {epoch}')
+                break
+        
+
+    model.load_state_dict(torch.load(best_path))
+    model.eval()
+
+    # Run model on test data
+    predictions = []
+    with torch.no_grad():
+        for x_test, _ in test_loader:
+            # batch = batch.permute(0, 2, 1)
+            out = model(x_test.to(device))
+            y_hat = torch.argmax(out, dim=1)
+            predictions += y_hat.tolist()
+
+    # Calculate accuracy
+    test_acc = accuracy_score(y_test, predictions)
+
+    return test_acc
     
-    finally:
-
-        del model
-        del optimizer
-        del train_loader, val_loader, test_loader
-        torch.cuda.empty_cache()
-
+    del optimizer
+    del train_loader, val_loader, test_loader
+    del model
+    torch.cuda.empty_cache()
 
 pbounds = {
-    'batch_size': (0, 4.99),
     'learning_rate': (0.0001, 0.1),
     'hidden_dim': (0, 6.99),
     'layer_dim': (2, 6),
@@ -293,7 +288,7 @@ optimizer = BayesianOptimization(
 )
 
 start = time.time()
-optimizer.maximize(init_points=100, n_iter=200)
+optimizer.maximize(init_points=10, n_iter=20)
 end = time.time()
 print('Bayes optimization takes {:.2f} seconds to tune'.format(end - start))
 print(optimizer.max)

@@ -6,8 +6,9 @@ import torch
 import matplotlib.pyplot as plt
 import numpy as np
 import seaborn as sns
+import sys
 
-def plot_samples(samples, save_loc, idx, labels, model):
+def plot_samples(samples, save_loc, idx, epsilons, model):
 
     if model == 'fcn':
         mod = 'FCN'
@@ -17,15 +18,14 @@ def plot_samples(samples, save_loc, idx, labels, model):
     sns.set_palette("tab20c")
     t = np.arange(0, 1200) * 0.1
     for i in range(samples.shape[0]):
-        plt.plot(t[:25], samples[i, :25], label=f"\u03B5 = {labels[i]}")
-    
+        plt.plot(t[:60], samples[i, :60], label=f"\u03B5 = {epsilons[i].round(4)}")
     plt.legend(fontsize='small')
-    plt.title(f"Light curve with varying FGSM perturbation strength (\u03B5) - {mod}")
+    plt.title(f"Light curve with varying LSTM perturbation strength (\u03B5) - {mod}")
     plt.xlabel("Time [s]")
     plt.ylabel('Apparent Magnitude (Normalized)')
     plt.show()
 
-    plt.savefig(save_loc + f'LC_idx{idx}_varying_eps_{model}.png', dpi=400)
+    plt.savefig(save_loc + f'LC_idx{idx}_10pct_{model}.png', dpi=400)
 
     return
 
@@ -34,33 +34,49 @@ model_type = 'undefended'
 window_size = 30
 
 if model_type == 'defended':
-    plot_location = f'/home/anne/scripts/depAI_proj/adv_sample_gen/plots/{model_type}_{window_size}/'
-    sample_loc = f'/home/anne/scripts/depAI_proj/adv_sample_gen/{model_type}_{window_size}/results_{model}/'
+    plot_location = f'/home/anne/scripts/fgsm/adv_sample_gen/plots/{model_type}_{window_size}/'
+    sample_loc = f'/home/anne/scripts/fgsm/adv_sample_gen/{model_type}_{window_size}/results_{model}/'
 else: 
-    plot_location = f'/home/anne/scripts/depAI_proj/adv_sample_gen/plots/{model_type}/'
-    sample_loc = f'/home/anne/scripts/depAI_proj/adv_sample_gen/{model_type}/results_{model}/'
+    plot_location = f'/home/anne/scripts/fgsm/adv_sample_gen/{model_type}/plots/'
+    sample_loc = f'/home/anne/scripts/fgsm/adv_sample_gen/{model_type}/results_{model}/'
 
 idx = 0
 samples_to_plot = []
-labels = [0.0, 0.001, 0.01, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5]
-labels = [0.0, 0.01, 0.1, 0.25, 0.5]
-labels_idx = [0, 2, 4, 7, 12]
+labels = [0.0, 0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08, 0.09, 0.1]
+labels_idx = list(range(len(labels)))
+labels_idx = [0, 10]
+epsilons = []
+
+# Find raw sample and calculate min, max, epsilon, step size
+raw = torch.load(sample_loc + f'adv_samples0_{model}.pt').detach().numpy()[idx]
+print('Raw sample shape: ', raw.shape)
+raw_min = np.min(raw)
+raw_max = np.max(raw)
+raw_range = raw_max - raw_min
+print('Raw sample min: ', raw_min)
+print('Raw sample max: ', raw_max)
+print('Raw sample range: ', raw_range)
 
 # Goes through all epsilon values to collect the samples at index idx
 for i, eps in enumerate(labels):
-    samples = torch.load(sample_loc + f'adv_samples{i}_{model}.pt')
-    np_samples = samples.detach().numpy()
 
-    # print(samples.shape)
-    # print(samples[idx].shape)
-    # print(type(samples[idx]))
+    if i in labels_idx:
+        samples = torch.load(sample_loc + f'adv_samples{i}_{model}.pt')
+        np_samples = samples.detach().numpy()
 
-    samples_to_plot.append(np_samples[idx])
+        # print(samples.shape)
+        # print(samples[idx].shape)
+        # print(type(samples[idx]))
+
+        samples_to_plot.append(np_samples[idx])
+        epsilon = labels[i] * raw_range
+        epsilons.append(epsilon)
 
 
 samples_to_plot = np.squeeze(np.array(samples_to_plot))
 print(samples_to_plot.shape)
 print(samples_to_plot[0].shape)
 
-plot_samples(samples_to_plot, plot_location, idx, labels, model)
+plot_samples(samples_to_plot, plot_location, idx, epsilons, model)
+
 

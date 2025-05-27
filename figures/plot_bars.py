@@ -1,5 +1,6 @@
 '''
 Plot bar graphs of the adversarial testing results
+takes the accuracy from the most effective epsilon value when testing on surogate models
 '''
 
 import matplotlib.pyplot as plt
@@ -10,8 +11,8 @@ save_loc = '/home/anne/scripts/depAI_proj/figures/'
 
 # Data
 types = ['perturbed & undefended', 'wf-db2', 'wf-haar', 'maf-30', 'maf-60']
-fcn_accuracies = [48.15, 50.07, 45.43, 59.15, 62.41]
-lstm_accuracies = [62.79, 65.76, 53.62, 65.54, 68.62]
+fcn_accuracies = []
+lstm_accuracies = [62.79, 62.70, 58.89, 48.30, 68.62]
 
 # Define fixed colors for each adversarial type
 colors = {
@@ -33,7 +34,7 @@ for i, label in enumerate(types):
     plt.bar(x[1] + offsets[i], lstm_accuracies[i], width=width, color=colors[label], alpha=0.9)
 
 # 50% horizontal line
-plt.axhline(74, color='green', linestyle='--', linewidth=1, label='unperturbed & undefended')
+plt.axhline(73, color='green', linestyle='--', linewidth=1, label='unperturbed & undefended')
 
 # Axis and legend
 plt.xticks(ticks=x, labels=['FCN-FGSM Samples', 'LSTM-FGSM Samples'])
