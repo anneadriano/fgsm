@@ -17,15 +17,17 @@ def plot_samples(samples, save_loc, idx, epsilons, model):
 
     sns.set_palette("tab20c")
     t = np.arange(0, 1200) * 0.1
-    for i in range(samples.shape[0]):
-        plt.plot(t[:60], samples[i, :60], label=f"\u03B5 = {epsilons[i].round(4)}")
+    # for i in range(samples.shape[0]):
+        # plt.plot(t[:60], samples[i, :60], label=f"\u03B5 = {epsilons[i].round(4)}")
+    plt.plot(t, samples[0,:], label=f"\u03B5 = {epsilons[0].round(4)}")
+
     plt.legend(fontsize='small')
     plt.title(f"Light curve with varying LSTM perturbation strength (\u03B5) - {mod}")
     plt.xlabel("Time [s]")
     plt.ylabel('Apparent Magnitude (Normalized)')
     plt.show()
 
-    plt.savefig(save_loc + f'LC_idx{idx}_10pct_{model}.png', dpi=400)
+    plt.savefig(save_loc + f'LC_idx{idx}_0pct_{model}.png', dpi=400)
 
     return
 
@@ -40,11 +42,13 @@ else:
     plot_location = f'/home/anne/scripts/fgsm/adv_sample_gen/{model_type}/plots/'
     sample_loc = f'/home/anne/scripts/fgsm/adv_sample_gen/{model_type}/results_{model}/'
 
-idx = 0
+plot_location = '/home/anne/scripts/fgsm/figures/'
+
+idx = 13
 samples_to_plot = []
 labels = [0.0, 0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08, 0.09, 0.1]
 labels_idx = list(range(len(labels)))
-labels_idx = [0, 10]
+labels_idx = [0, 1]
 epsilons = []
 
 # Find raw sample and calculate min, max, epsilon, step size

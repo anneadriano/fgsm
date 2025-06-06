@@ -218,9 +218,9 @@ lstm_dropout = 0.8 #was 0.8
 epsilons = [0.0, 0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08, 0.09, 0.1]
 
 device = set_device()
-surrogate = 'lstm'
-model = 'LSTM'
-model_type = 'defended'
+surrogate = 'fcn'
+model = 'FCN'
+model_type = 'undefended'
 window_size = 'haar'
 
 ground_truth_labels = '/home/anne/scripts/fgsm/surrogate_models/y_test_true.pt'
