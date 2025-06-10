@@ -220,8 +220,8 @@ epsilons = [0.0, 0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08, 0.09, 0.1]
 device = set_device()
 surrogate = 'fcn'
 model = 'FCN'
-model_type = 'undefended'
-window_size = 'haar'
+model_type = 'defended'
+window_size = 30
 
 ground_truth_labels = '/home/anne/scripts/fgsm/surrogate_models/y_test_true.pt'
 
@@ -229,10 +229,12 @@ if model_type == 'undefended':
     lstmfcn_model_path = f'/home/anne/scripts/fgsm/target_model/results/lstmfcn.pth' 
     Xtest_path = f'/home/anne/scripts/fgsm/surrogate_models/{model_type}/results_{surrogate}/X_test_{surrogate}.pt'
     confMatrix_location= f'/home/anne/scripts/fgsm/adv_testing/{model}/{model_type}/'
+    X_test = torch.load(Xtest_path).float()
 
 else:
     Xtest_path = f'/home/anne/scripts/fgsm/surrogate_models/{model_type}_{window_size}/results_{surrogate}/X_test_{surrogate}.pt'
     confMatrix_location= f'/home/anne/scripts/fgsm/adv_testing/{model}/defended_{window_size}/'
+    X_test = torch.load(Xtest_path).float()
 
     if window_size != 'db2' and window_size != 'haar':
         X_test = moving_average_filter(X_test, window_size) # Apply moving average filtering to the test data
@@ -241,7 +243,6 @@ else:
         X_test = apply_wavelet_filtering(X_test, wavelet=window_size) # Apply wavelet filtering to the test data
         lstmfcn_model_path = f'/home/anne/scripts/fgsm/defense_methods/results_{window_size}/lstmfcn_wf.pth'
 
-X_test = torch.load(Xtest_path).float()
 y_test = torch.load(ground_truth_labels).long()
 
 test_set = CustomDataset(X_test, y_test)
