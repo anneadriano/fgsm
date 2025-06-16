@@ -14,7 +14,6 @@ filepath_LSTM = f'/home/anne/scripts/fgsm/adv_testing/LSTM/{defense}/calc_best_e
 
 epsilons = np.arange(0.0, 0.11, 0.01)
 
-print(epsilons)
 
 with open(filepath_FCN, 'r') as file:
     lines = file.readlines()
@@ -43,6 +42,7 @@ else:
 
 print(type(eps_fcn))
 print(type(eps_lstm))
+
 # Plotting the results
 plt.figure(figsize=(7, 5))
 plt.plot(epsilons, eps_fcn, label='FCN', marker='o')
