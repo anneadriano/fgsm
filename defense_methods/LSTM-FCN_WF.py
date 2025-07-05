@@ -228,39 +228,39 @@ def apply_wavelet_filtering(tensor, wavelet):
     
     return filtered_tensor
 
-def plot_og_vs_filtered(X_data, filtered_data, i, save_location, wavelet):
-    original = X_data[i].squeeze(-1).cpu().numpy()
-    filtered = filtered_data[i].squeeze(-1).cpu().numpy()
+def plot_og_vs_filtered(raw_data, filtered_data, i, save_location):
+    # Flatten the tensors to 1D arrays
+    y1 = raw_data[i].squeeze().numpy()
+    y2 = filtered_data[i].squeeze().numpy()
 
-    dt = 0.1
-    T = original.shape[0]
-    time_axis = np.arange(0, T * dt, dt)
+    # Time axis
+    t = np.arange(0, 1200) * 0.1  # seconds
 
-    plt.figure(figsize=(6, 4))
-    plt.plot(time_axis[:100], original[:100], label='Original', color='red', alpha=0.8)
-    plt.plot(time_axis[:100], filtered[:100], label=f'Filtered ({wavelet})', color='teal', alpha=0.8)
-    plt.title(f"Light Curve Sample {i}")
-    plt.xlabel("Time [s]")
-    plt.ylabel("Value")
-
+    # Plot
+    plt.figure(figsize=(8, 5))
+    plt.plot(t[150:200], y1[i, 150:200], label='Raw Light Curve')
+    plt.plot(t[150:200], y2[i, 150:200], label='Filtered Light Curve')
+    plt.xlabel('Time (s)')
+    plt.ylabel('Apparent Magnitude (Normalized)')
+    plt.title('Raw vs. Wavelet Filtered Sample (Haar)')
     plt.legend()
     plt.grid(True)
-    plt.tight_layout()
+    plt.tight_layout()  
     plt.savefig(save_location + f"sample_{i}_{wavelet}.png", dpi=400)
 
-    return
+
 
 wavelet = 'haar' #db2 or haar
 
-X_test_path = '/home/anne/scripts/depAI_proj/data/X_test.pt'
-y_test_path = '/home/anne/scripts/depAI_proj/data/y_test_og.pt'
-X_train_path = '/home/anne/scripts/depAI_proj/data/X_train.pt'
-y_train_path = '/home/anne/scripts/depAI_proj/data/y_train.pt'
+X_test_path = '/home/anne/scripts/fgsm/data/X_test.pt'
+y_test_path = '/home/anne/scripts/fgsm/data/y_test_og.pt'
+X_train_path = '/home/anne/scripts/fgsm/data/X_train.pt'
+y_train_path = '/home/anne/scripts/fgsm/data/y_train.pt'
 
-results_path = f'/home/anne/scripts/depAI_proj/defense_methods/results_{wavelet}/'
-best_path = f'/home/anne/scripts/depAI_proj/defense_methods/results_{wavelet}/lstmfcn_wf.pth'
-plot_location= f'/home/anne/scripts/depAI_proj/defense_methods/results_{wavelet}/'
-new_labels_path = f'/home/anne/scripts/depAI_proj/defense_methods/results_{wavelet}/y_test_pred.pt'
+results_path = f'/home/anne/scripts/fgsm/defense_methods/results_{wavelet}/'
+best_path = f'/home/anne/scripts/fgsm/defense_methods/results_{wavelet}/lstmfcn_wf.pth'
+plot_location= f'/home/anne/scripts/fgsm/defense_methods/results_{wavelet}/'
+new_labels_path = f'/home/anne/scripts/fgsm/defense_methods/results_{wavelet}/y_test_pred.pt'
 
 device = set_device()
 
@@ -271,16 +271,23 @@ X_test = torch.load(X_test_path).float()
 y_test = torch.load(y_test_path).long()
 
 # Reshape the data so that it is in the form [samples, timesteps, features], where features = 1
-X = X.unsqueeze(2)
-X_test = X_test.unsqueeze(2)
+X_old = X.unsqueeze(2)
+X_test_old = X_test.unsqueeze(2)
 
-print(X.shape)
-print(X_test.shape)
+print(X_old.shape)
+print(X_test_old.shape)
 
 # Apply wavelet filtering (e.g., with Daubechies-2 or Haar)
 print(f'Applying wavelet filtering with {wavelet} wavelet')
-X = apply_wavelet_filtering(X, wavelet=wavelet) 
-X_test = apply_wavelet_filtering(X_test, wavelet=wavelet)
+X = apply_wavelet_filtering(X_old, wavelet=wavelet) 
+X_test = apply_wavelet_filtering(X_test_old, wavelet=wavelet)
+
+print(f'Wavelet data shape: {X.shape}')
+
+
+plot_og_vs_filtered(X_old, X, 0, plot_location) #plot original vs filtered data
+
+sys.exit()
 
 # Split X into train and validation
 X_train, X_val, y_train, y_val = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)

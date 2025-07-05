@@ -9,25 +9,26 @@ import seaborn as sns
 import sys
 
 def plot_samples(samples, save_loc, idx, epsilons, model):
-
     if model == 'fcn':
         mod = 'FCN'
     elif model == 'lstm':
         mod = 'LSTM'
 
-    sns.set_palette("tab20c")
     t = np.arange(0, 1200) * 0.1
-    # for i in range(samples.shape[0]):
-        # plt.plot(t[:60], samples[i, :60], label=f"\u03B5 = {epsilons[i].round(4)}")
-    plt.plot(t, samples[0,:], label=f"\u03B5 = {epsilons[0].round(4)}")
+    
+    # First color green, then warm colors from 'YlOrRd' palette
+    palette = sns.color_palette("YlOrRd", samples.shape[0])
+    colors = ['green'] + palette[1:]
+    
+    for i in range(samples.shape[0]):
+        plt.plot(t[150:200], samples[i, 150:200], color=colors[i], label=f"ε = {epsilons[i].round(4)}")
 
     plt.legend(fontsize='small')
-    plt.title(f"Light curve with varying LSTM perturbation strength (\u03B5) - {mod}")
+    plt.title(f"Light curve with varying FGSM-{mod} perturbation strength (ε)")
     plt.xlabel("Time [s]")
-    plt.ylabel('Apparent Magnitude (Normalized)')
-    plt.show()
+    plt.ylabel('Apparent Magnitude (z-Normalized)')
 
-    plt.savefig(save_loc + f'LC_idx{idx}_0pct_{model}.png', dpi=400)
+    plt.savefig(save_loc + f'LC_idx{idx}_{model}.png', dpi=400)
 
     return
 
@@ -44,11 +45,11 @@ else:
 
 plot_location = '/home/anne/scripts/fgsm/figures/'
 
-idx = 13
+idx = 12
 samples_to_plot = []
 labels = [0.0, 0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08, 0.09, 0.1]
 labels_idx = list(range(len(labels)))
-labels_idx = [0, 1]
+labels_idx = [0, 1,  5]
 epsilons = []
 
 # Find raw sample and calculate min, max, epsilon, step size

@@ -62,7 +62,7 @@ class LSTM_FCN(nn.Module):
         # Global Average Pooling layer
         self.global_avg_pool = nn.AdaptiveAvgPool1d(1)
 
-        # CNN Dropout
+        # FCN Dropout
         # self.dropout_cnn = nn.Dropout(cnn_dropout)
         
         self.fc = nn.Linear(lstm_hidden_dim + 128, num_classes)
