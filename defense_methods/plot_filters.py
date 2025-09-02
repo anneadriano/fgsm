@@ -94,8 +94,8 @@ def plot_attacked_vs_filtered(raw_data, filtered_data,  i, wavelet, save_locatio
 
     # Plot
     plt.figure(figsize=(7, 5))
-    plt.plot(t[150:200], y1[150:200], color='red', linestyle='--', label='Attacked Light Curve')
-    plt.plot(t[150:200], y2[150:200], color='orange', label='Filtered Light Curve')
+    plt.plot(t[150:200], y1[150:200], color='red', label='Attacked Light Curve')
+    plt.plot(t[150:200], y2[150:200], color='orange', linestyle='--',label='Filtered Light Curve')
     plt.xlabel('Time (s)')
     plt.ylabel('Apparent Magnitude (Normalized)')
     plt.title(f'FGSM-FCN-Attacked vs. Wavelet Filtered Sample ({name})')
@@ -243,8 +243,8 @@ y_test_path = '/home/anne/scripts/fgsm/data/y_test_og.pt'
 X_train_path = '/home/anne/scripts/fgsm/data/X_train.pt'
 y_train_path = '/home/anne/scripts/fgsm/data/y_train.pt'
 
-wavelet = 'db2' #db2 or haar
-window_size = 'db2'
+wavelet = 'haar' #db2 or haar
+window_size = 'haar'
 model = 'fcn'
 idx = 12
 
@@ -268,9 +268,9 @@ print('Attacked sample shape: ', attacked.shape)
 print(f'Applying wavelet filtering with {wavelet} wavelet')
 filtered1 = apply_wavelet_filtering(raw, wavelet=wavelet) 
 filtered2 = apply_wavelet_filtering(attacked, wavelet=wavelet)
-plot_og_vs_filtered(raw, filtered1, idx, wavelet, plot_location) #plot original vs filtered data
+# plot_og_vs_filtered(raw, filtered1, idx, wavelet, plot_location) #plot original vs filtered data
 plot_attacked_vs_filtered(attacked, filtered2, idx, wavelet, plot_location)  # Plot attacked vs filtered data
-plot_wf_multiple(raw, filtered1, attacked, filtered2, wavelet, idx, plot_location)  # Plot original vs filtered data
+# plot_wf_multiple(raw, filtered1, attacked, filtered2, wavelet, idx, plot_location)  # Plot original vs filtered data
 
 '''
 # Apply moving average filtering
