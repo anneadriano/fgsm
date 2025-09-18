@@ -58,28 +58,6 @@ def ks_test_stable(sim, real, n_samples=points, n_repeats=100, seed=42):
 def plot_ecdfs(sim, real, n_samples=points, seed=42, show_ks=True, title=None):
     """
     Plot empirical CDFs (ECDFs) for two datasets (simulated vs. real).
-    
-    Parameters
-    ----------
-    sim : array-like
-        Simulated data values (1D or multi-D; will be flattened).
-    real : array-like
-        Real data values (1D or multi-D; will be flattened).
-    n_samples : int, optional
-        Number of points to subsample from each dataset for plotting (default 1000).
-        If a dataset has fewer points, all available points are used.
-    seed : int, optional
-        Random seed for reproducibility of subsampling.
-    show_ks : bool, optional
-        If True, compute the two-sample KS test and annotate the D gap on the plot.
-    title : str or None, optional
-        Optional plot title.
-
-    Returns
-    -------
-    ks_result : dict or None
-        If show_ks=True, returns {"D": float, "pvalue": float, "x_at_D": float}.
-        Otherwise returns None.
     """
     # Flatten and clean
     sim = np.asarray(sim).ravel()
